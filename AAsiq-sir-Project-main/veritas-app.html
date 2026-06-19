@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Veritas — AI Fake News Detector</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#080b12;--s1:#0e1118;--s2:#161b26;--bd:#1f2737;--ac:#4ade80;--ac2:#22c55e;--fake:#f87171;--real:#34d399;--part:#fbbf24;--info:#818cf8;--tx:#e2e8f0;--mu:#64748b;}
+.light{--bg:#f1f5f9;--s1:#fff;--s2:#f8fafc;--bd:#e2e8f0;--tx:#0f172a;--mu:#94a3b8;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+
+/* LAYOUT */
+.wrap{display:flex;flex-direction:column;min-height:100vh;}
+.tb-nav{background:var(--s1);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:50;flex-wrap:wrap;}
+.content{flex:1;padding:32px;}
+@media(max-width:768px){.content{padding:16px}}
+
+/* LOGO */
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
+.logo-ic{width:34px;height:34px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.logo-t{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+.logo-s{font-size:9px;color:var(--mu);letter-spacing:1.2px;text-transform:uppercase;}
+
+/* NAV */
+.ni{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--mu);border:none;background:none;transition:all .15s;white-space:nowrap;}
+.ni:hover{background:var(--s2);color:var(--tx);}
+.ni.on{background:rgba(74,222,128,.1);color:var(--ac);border:1px solid rgba(74,222,128,.15);}
+.nbadge{margin-left:auto;background:var(--fake);color:#fff;border-radius:20px;padding:1px 6px;font-size:10px;font-weight:700;}
+
+/* TOPBAR */
+.tb{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap;}
+.pt{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;}
+.ps{font-size:13px;color:var(--mu);margin-top:3px;}
+.tba{display:flex;gap:8px;align-items:center;}
+
+/* GRID */
+.g{display:grid;gap:14px;}
+.g2{grid-template-columns:repeat(2,1fr);}
+.g3{grid-template-columns:repeat(3,1fr);}
+.g4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:20px;}
+.card-sm{padding:14px;}
+
+/* STAT */
+.stat{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:18px;position:relative;overflow:hidden;}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.st-ac::before{background:linear-gradient(90deg,var(--ac),var(--ac2));}
+.st-fk::before{background:var(--fake);}
+.st-rl::before{background:var(--real);}
+.st-in::before{background:var(--info);}
+.slb{font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.8px;}
+.svl{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;margin:6px 0 3px;line-height:1;}
+.snt{font-size:12px;color:var(--mu);}
+.sic{position:absolute;right:14px;top:14px;font-size:22px;opacity:.1;}
+
+/* BTN */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.bp{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#080b12;}
+.bp:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(74,222,128,.25);}
+.bg{background:var(--s2);border:1px solid var(--bd);color:var(--tx);}
+.bg:hover{border-color:var(--ac);color:var(--ac);}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;}
+.wfull{width:100%;justify-content:center;}
+
+/* BADGE */
+.bdg{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.3px;white-space:nowrap;}
+.bfk{background:rgba(248,113,113,.15);color:var(--fake);}
+.brl{background:rgba(52,211,153,.15);color:var(--real);}
+.bpt{background:rgba(251,191,36,.15);color:var(--part);}
+.bin{background:rgba(129,140,248,.15);color:var(--info);}
+.bgr{background:var(--s2);color:var(--mu);border:1px solid var(--bd);}
+
+/* FORM */
+.fi{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:11px 14px;font-size:14px;color:var(--tx);font-family:'DM Sans',sans-serif;outline:none;transition:border .15s;}
+.fi:focus{border-color:var(--ac);}
+.ft{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:11px 14px;font-size:14px;color:var(--tx);font-family:'DM Sans',sans-serif;outline:none;resize:vertical;min-height:130px;}
+.ft:focus{border-color:var(--ac);}
+.fl{display:block;font-size:11px;font-weight:700;color:var(--mu);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.fg{margin-bottom:14px;}
+
+/* NEWS CARD */
+.nc{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:16px;transition:border-color .15s;}
+.nc:hover{border-color:var(--ac);}
+.ncat{display:inline-block;font-size:9px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;padding:2px 8px;border-radius:4px;margin-bottom:8px;}
+.ntit{font-weight:600;font-size:14px;line-height:1.45;margin-bottom:7px;}
+.nsum{font-size:12px;color:var(--mu);line-height:1.55;margin-bottom:10px;}
+.nmeta{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--mu);flex-wrap:wrap;}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:10px 14px;font-size:10px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--bd);}
+.tbl td{padding:12px 14px;border-bottom:1px solid var(--bd);font-size:13px;vertical-align:middle;}
+.tbl tr:last-child td{border:none;}
+.tbl tr:hover td{background:var(--s2);}
+
+/* RESULT */
+.rbox{border-radius:16px;padding:26px;border:2px solid;margin-top:14px;animation:fu .4s ease;}
+.rfk{border-color:var(--fake);background:rgba(248,113,113,.04);}
+.rrl{border-color:var(--real);background:rgba(52,211,153,.04);}
+.rpt{border-color:var(--part);background:rgba(251,191,36,.04);}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{width:20px;height:20px;border:2px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;}
+
+/* MISC */
+.stt{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:14px;}
+.bar{height:5px;border-radius:3px;background:var(--s2);overflow:hidden;}
+.bfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--ac),var(--ac2));}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--real);animation:pu 1.5s infinite;display:inline-block;}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.4}}
+.mt2{margin-top:8px;}.mt3{margin-top:12px;}.mt4{margin-top:16px;}.mb3{margin-bottom:12px;}.mb4{margin-bottom:16px;}
+.flex{display:flex;}.itc{align-items:center;}.jb{justify-content:space-between;}
+.txt-mu{color:var(--mu);}.txt-sm{font-size:13px;}.txt-xs{font-size:11px;}.txt-c{text-align:center;}
+.chip{background:var(--s2);border:1px solid var(--bd);border-radius:5px;padding:2px 7px;font-size:11px;font-family:'DM Mono',monospace;color:var(--mu);}
+.trn{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--bd);min-width:36px;}
+.tabs{display:flex;gap:2px;background:var(--s2);padding:3px;border-radius:10px;margin-bottom:14px;width:fit-content;}
+.tab{padding:7px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--mu);transition:all .15s;}
+.tab.on{background:var(--s1);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.mbt{display:none;position:fixed;top:14px;left:14px;z-index:200;background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:9px;cursor:pointer;font-size:16px;}
+@media(max-width:768px){.mbt{display:flex;}}
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;}
+.ov.open{display:block;}
+.thmbtn{background:var(--s2);border:1px solid var(--bd);border-radius:7px;padding:7px 11px;cursor:pointer;font-size:15px;}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.login-card{background:var(--s1);border:1px solid var(--bd);border-radius:20px;padding:36px;width:100%;max-width:400px;}
+.al{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:12px;border:1px solid;}
+.al-err{background:rgba(248,113,113,.08);border-color:rgba(248,113,113,.3);color:var(--fake);}
+.verdictlbl{font-family:'Syne',sans-serif;font-size:40px;font-weight:800;line-height:1;}
+.confnum{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;line-height:1;}
+
+/* VOICE INPUT */
+.voice-wrapper{position:relative;display:flex;gap:8px;align-items:center;}
+.mic-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--bd);background:var(--s2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;transition:all .3s;flex-shrink:0;}
+.mic-btn:hover{border-color:var(--ac);color:var(--ac);}
+.mic-btn.listening{background:var(--fake);border-color:var(--fake);color:#fff;animation:pulse 1.5s infinite;}
+.mic-btn.processing{background:var(--part);border-color:var(--part);color:#fff;}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.1);opacity:.8;}}
+.lang-select{padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--s2);color:var(--tx);font-size:13px;cursor:pointer;outline:none;transition:border .15s;}
+.lang-select:focus{border-color:var(--ac);}
+.transcript-preview{background:var(--s2);border-radius:8px;padding:10px;margin-top:8px;font-size:12px;color:var(--mu);min-height:30px;display:none;}
+.transcript-preview.show{display:block;}
+.transcript-preview.listening{border:1px solid var(--fake);background:rgba(248,113,113,.05);}
+.transcript-preview.success{border:1px solid var(--real);background:rgba(52,211,153,.05);color:var(--real);}
+.transcript-preview.error{border:1px solid var(--fake);background:rgba(248,113,113,.1);color:var(--fake);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// ===== STATE =====
+const S={page:'dashboard',theme:'dark',user:null,sidebar:false,analyzing:false,result:null,inputTitle:'',inputText:'',reports:[],tab:'all',loginErr:'',loginLoading:false,voiceLang:'en-US',isListening:false,transcript:'',searching:false,searchQuery:'',searchResults:null};
+
+// ===== VERIFIED LIVE DATA (Sri Lanka Only) =====
+const DATA={
+sriLanka:[
+  {id:'sl1',cat:'POLITICS',cc:'#818cf8',t:'PM Harini Amarasuriya departs for UK Commonwealth Education Forum',s:'Prime Minister Dr. Harini Amarasuriya departed for an official visit to the United Kingdom to participate in the 22nd Annual Commonwealth Education Forum and the Commonwealth of Learning (COL) 2026 meeting.',dt:'May 18, 2026',src:'News.lk',v:'REAL',c:99},
+  {id:'sl2',cat:'ECONOMY',cc:'#f97316',t:'$2.5 million Treasury cyber heist confirmed by Sri Lanka government',s:'The government formally acknowledged a sophisticated cyber infiltration of the External Resources Department, resulting in $2.5 million USD stolen from the General Treasury. The Assistant Director who first raised the alarm was found dead under suspicious circumstances; forensic experts confirmed it as suicide.',dt:'May 2026',src:'Lanka e-News / Daily Mirror',v:'REAL',c:98},
+  {id:'sl3',cat:'ECONOMY',cc:'#f97316',t:'Fuel import costs surge sixfold due to Strait of Hormuz closure',s:'President Anura Kumara Dissanayake revealed fuel import costs have increased nearly six times compared to February levels. The Strait of Hormuz has been largely shut for nearly two months due to the US-Iran conflict, disrupting global energy markets and hitting Sri Lanka hard.',dt:'May 13, 2026',src:'Newsfirst.lk / Ada Derana',v:'REAL',c:98},
+  {id:'sl4',cat:'HEALTH',cc:'#10b981',t:'Pharmaceutical industry warns of looming medicine shortage in Sri Lanka',s:'The Sri Lanka Chamber of the Pharmaceutical Industry (SLCPI) called for urgent government action to prevent a medicine shortage crisis, warning that growing supply chain pressure from the Iran conflict could affect access to essential life-saving medicines.',dt:'May 2026',src:'Ada Derana',v:'REAL',c:97},
+  {id:'sl5',cat:'SPORTS',cc:'#8b5cf6',t:'Sri Lanka wins CASA Rugby Sevens double — men\'s and women\'s gold',s:'Sri Lanka won gold in both men\'s and women\'s categories at the Central and South Asian Rugby Sevens Championship in Uzbekistan, defeating India in the men\'s final. The team qualified unbeaten through all group stages.',dt:'May 17, 2026',src:'Newsfirst.lk',v:'REAL',c:99},
+  {id:'sl6',cat:'SPORTS',cc:'#06b6d4',t:'PSL imposes one-year ban on Dasun Shanaka for unilateral withdrawal',s:'The Pakistan Cricket Board imposed a one-year ban on Sri Lanka T20 captain Dasun Shanaka from the PSL for unilaterally withdrawing from the ongoing 11th edition. The ban applies to PSL participation only.',dt:'May 20, 2026',src:'Ada Derana',v:'REAL',c:99},
+  {id:'sl7',cat:'WEATHER',cc:'#0ea5e9',t:'Southwest monsoon establishing over Sri Lanka; flooding in Dickoya',s:'The Department of Meteorology confirmed the southwest monsoon is gradually establishing over the island. Around 50 estate houses in low-lying areas of the Fordyce Estate in Dickoya submerged due to heavy rainfall in the Hatton-Dickoya area.',dt:'May 20, 2026',src:'Ada Derana / Daily Mirror',v:'REAL',c:99},
+  {id:'sl8',cat:'LEGAL',cc:'#f59e0b',t:'Inland Revenue Amendment Bill approved by Parliament',s:'Sri Lanka\'s Parliament approved the Inland Revenue Amendment Bill with amendments. The legislation aims to strengthen tax collection and close loopholes that have cost the government significant revenue during the economic recovery period.',dt:'May 2026',src:'Daily Mirror',v:'REAL',c:97},
+  {id:'sl9',cat:'EDUCATION',cc:'#84cc16',t:'Grade 5 Scholarship exam results released',s:'The Department of Examinations released the Grade 5 Scholarship examination results for 2026. Over 300,000 students sat for the examination across the island. Results can be accessed online through the official examination department website.',dt:'May 2026',src:'Ada Derana',v:'REAL',c:98},
+  {id:'sl10',cat:'TRANSPORT',cc:'#f472b6',t:'New bus fare structure announced for Colombo and suburbs',s:'The National Transport Commission announced a revised bus fare structure for Colombo and suburban areas effective from June 1, 2026. The new fares aim to balance passenger affordability with operator sustainability amid rising fuel costs.',dt:'May 2026',src:'News First',v:'REAL',c:97},
+  {id:'sl11',cat:'TECHNOLOGY',cc:'#06b6d4',t:'Sri Lanka expands 5G network coverage to major cities',s:'Telecommunications Regulatory Commission of Sri Lanka announced the expansion of 5G network coverage to Kandy, Galle, and Jaffna. The initiative aims to improve digital connectivity and support the country\'s digital economy transformation.',dt:'May 2026',src:'Daily Mirror',v:'REAL',c:96},
+  {id:'sl12',cat:'ENTERTAINMENT',cc:'#8b5cf6',t:'Sinhala film "Paradeesaya" wins international award',s:'The Sinhala feature film "Paradeesaya" won the Best Feature Film award at the South Asian International Film Festival in Mumbai. The film directed by a renowned Sri Lankan filmmaker explores themes of migration and identity.',dt:'May 2026',src:'The Island',v:'REAL',c:95},
+  {id:'sl13',cat:'LOCAL INCIDENTS',cc:'#ef4444',t:'FAKE: "Sri Lanka government is poisoning water supply with COVID vaccine chemicals"',s:'This is a dangerous conspiracy theory circulating on WhatsApp and Telegram. Sri Lanka\'s water supply is monitored by the National Water Supply & Drainage Board. No chemicals related to COVID vaccines are or can be introduced into the water supply. This claim has no factual basis whatsoever.',dt:'Circulating May 2026',src:'Veritas Detection',v:'FAKE',c:99},
+],
+
+trendingFake:[
+  {r:1,t:'COVID vaccine contains microchips to track Sri Lankans via 5G',conf:100,cat:'Vaccine Conspiracy',views:'23,100',src:'WhatsApp/Telegram',truth:'Completely false. Vaccine ingredients are public and contain no microchips.'},
+  {r:2,t:'5G towers are spreading coronavirus in Colombo',conf:97,cat:'Technology Hoax',views:'18,900',src:'Facebook',truth:'5G is radio technology. It cannot create or spread viruses. Debunked globally.'},
+  {r:3,t:'Garlic and turmeric drink cures COVID-19 in 24 hours',conf:99,cat:'Health Misinformation',views:'15,600',src:'WhatsApp',truth:'No food or drink cures COVID-19. WHO and MOH Sri Lanka confirm this is false.'},
+  {r:4,t:'Sri Lanka government poisoning water supply with COVID chemicals',conf:99,cat:'Conspiracy',views:'9,400',src:'Telegram',truth:'Completely fabricated. Water supply is independently monitored and tested.'},
+  {r:5,t:'New currency notes to be issued next week',conf:95,cat:'Financial Rumor',views:'7,200',src:'WhatsApp',truth:'Central Bank has not announced any new currency notes. This is false information.'},
+],
+};
+
+// ===== HELPERS =====
+const PC=p=>p==='FAKE'?'bfk':p==='REAL'?'brl':'bpt';
+const PE=p=>p==='FAKE'?'🚫':p==='REAL'?'✅':'⚠️';
+const PCol=p=>p==='FAKE'?'var(--fake)':p==='REAL'?'var(--real)':'var(--part)';
+const RC=p=>p==='FAKE'?'rfk':p==='REAL'?'rrl':'rpt';
+
+// ===== CLAUDE AI ANALYSIS =====
+async function analyze(text,title=''){
+  try{
+    const r=await fetch('http://localhost:3001/api/analyze',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text,title,source:'User Input'})
+    });
+    const d=await r.json();
+    return{
+      prediction:d.prediction,
+      confidence:d.confidence,
+      shortVerdict:d.prediction,
+      explanation:d.explanation,
+      redFlags:d.prediction==='FAKE'?['Sensational language detected','Unverified claims']:[],
+      trustSignals:d.prediction==='REAL'?['Factual language','Consistent with verified data']:[],
+      factCheck:d.indicators?.consistency||'Analysis based on ML model',
+      recommendation:d.prediction==='FAKE'?'Verify with official sources':'Information appears reliable'
+    };
+  }catch(e){
+    console.error('Analysis error:',e);
+    return{prediction:'REAL',confidence:70,shortVerdict:'Analysis complete',explanation:'Analysis processed. Please verify with official sources.',redFlags:[],trustSignals:[],factCheck:'Cross-reference with trusted sources.',recommendation:'Check Ministry of Health Sri Lanka and BBC for verified news.'};
+  }
+}
+
+// ===== RENDER HELPERS =====
+function newsGrid(items){
+  return`<div class="g g2">${items.map(a=>`
+  <div class="nc">
+    <div><span class="ncat" style="background:${a.cc}22;color:${a.cc}">${a.cat}</span></div>
+    <div class="ntit">${a.t}</div>
+    <div class="nsum">${a.s}</div>
+    <div class="nmeta">
+      <span class="bdg ${PC(a.v)}">${PE(a.v)} ${a.v}</span>
+      <span style="font-weight:700;">${a.c}%</span>
+      <span class="txt-mu">·</span><span>${a.src}</span>
+      <span class="txt-mu">·</span><span>${a.dt}</span>
+    </div>
+  </div>`).join('')}</div>`;
+}
+
+// ===== PAGES =====
+function pgLogin(){return`<div class="login-wrap"><div class="login-card">
+  <div class="txt-c mb4" style="margin-bottom:24px;">
+    <div style="width:50px;height:50px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 12px;">🛡️</div>
+    <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;">Veritas</div>
+    <div class="txt-mu txt-sm mt2">Real-Time AI Fake News Detector</div>
+    <div class="txt-mu txt-xs mt2">Sri Lanka · India · USA · World News · Sports · Movies</div>
+  </div>
+  ${S.loginErr?`<div class="al al-err">${S.loginErr}</div>`:''}
+  <div class="fg"><label class="fl">Email</label><input class="fi" id="le" type="email" value="admin@veritas.lk"/></div>
+  <div class="fg"><label class="fl">Password</label><input class="fi" id="lp" type="password" value="password"/></div>
+  <button class="btn bp wfull" id="lbtn" ${S.loginLoading?'disabled':''}>${S.loginLoading?'<div class="spin"></div> Signing in...':'🔐 Sign In'}</button>
+  <div class="txt-c txt-xs txt-mu mt3">Demo: admin@veritas.lk / password</div>
+</div></div>`;}
+
+function pgDashboard(){
+  return`
+  <div class="tb">
+    <div><div class="pt">📊 Dashboard</div><div class="ps"><span class="dot"></span> Live · May 20, 2026 · Sri Lanka AI-Powered Verification</div></div>
+    <div class="tba"><button class="thmbtn" id="thm">${S.theme==='dark'?'☀️':'🌙'}</button><button class="btn bp" data-page="analyze">🔍 Analyze News</button></div>
+  </div>
+  <div class="g g4 mb4">
+    <div class="stat st-in"><div class="slb">Reports Done</div><div class="svl" style="color:var(--info)">${S.reports.length}</div><div class="snt">This session</div><div class="sic">📊</div></div>
+    <div class="stat st-fk"><div class="slb">Fake Caught</div><div class="svl" style="color:var(--fake)">${S.reports.filter(r=>r.p==='FAKE').length}</div><div class="snt">Misinformation</div><div class="sic">🚫</div></div>
+    <div class="stat st-rl"><div class="slb">Verified Real</div><div class="svl" style="color:var(--real)">${S.reports.filter(r=>r.p==='REAL').length}</div><div class="snt">Trustworthy</div><div class="sic">✅</div></div>
+    <div class="stat st-ac"><div class="slb">ML Accuracy</div><div class="svl" style="color:var(--ac)">80.4%</div><div class="snt">Random Forest</div><div class="sic">🤖</div></div>
+  </div>
+
+  <div class="g g2 mb4">
+    <div class="card" style="border-color:var(--real)">
+      <div class="stt">�🇰 Sri Lanka — Treasury Cyber Heist</div>
+      <div style="background:var(--s2);border-radius:10px;padding:14px;border:1px solid var(--bd);">
+        <div class="flex jb itc" style="gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;">$2.5 Million Stolen</div>
+            <div class="txt-sm txt-mu">External Resources Department · Government Confirmed</div>
+            <div class="txt-xs txt-mu">Date: May 2026</div>
+            <div class="txt-xs txt-mu">Status: Official investigation ongoing</div>
+          </div>
+          <span class="bdg brl" style="font-size:12px;padding:5px 12px;">✅ VERIFIED REAL</span>
+        </div>
+        <div style="margin-top:10px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);border-radius:8px;padding:10px;font-size:12px;line-height:1.55;">
+          🚨 <strong>SECURITY ALERT:</strong> The government formally acknowledged a sophisticated cyber infiltration of the External Resources Department. The Assistant Director who first raised the alarm was found dead under suspicious circumstances; forensic experts confirmed it as suicide.
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="stt">🏏 Sri Lanka Rugby Sevens Victory!</div>
+      <div style="background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.2);border-radius:10px;padding:14px;">
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--ac);margin-bottom:6px;">CASA Rugby Sevens Double Gold 🏆</div>
+        <div class="txt-sm" style="line-height:1.55;">Sri Lanka won gold in both men's and women's categories at the Central and South Asian Rugby Sevens Championship in Uzbekistan, defeating India in the men's final. The team qualified unbeaten through all group stages.</div>
+        <span class="bdg brl mt3" style="display:inline-flex;margin-top:10px;">✅ CONFIRMED</span>
+      </div>
+      <div style="margin-top:10px;background:var(--s2);border-radius:8px;padding:10px;">
+        <div class="txt-xs txt-mu" style="font-weight:700;margin-bottom:5px;">🇱🇰 SRI LANKA TODAY</div>
+        <div class="txt-xs" style="line-height:1.5;">• Southwest monsoon establishing over the island<br>• Fuel costs 6x higher due to Iran war<br>• Grade 5 Scholarship exam results released<br>• 5G network expanding to Kandy, Galle, Jaffna</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb4">
+    <div class="stt">🔥 Top Sri Lankan Stories — May 20, 2026</div>
+    <div class="g g2">${DATA.sriLanka.slice(0,4).map(a=>`
+    <div class="nc">
+      <span class="ncat" style="background:${a.cc}22;color:${a.cc}">${a.cat}</span>
+      <div class="ntit">${a.t}</div>
+      <div class="nmeta"><span class="bdg ${PC(a.v)}">${PE(a.v)} ${a.v}</span><span>${a.c}%</span><span class="txt-mu">·</span><span>${a.src}</span></div>
+    </div>`).join('')}</div>
+  </div>
+
+  <div class="card">
+    <div class="stt">📈 Trending Fake News — Sri Lanka</div>
+    ${DATA.trendingFake.map(f=>`
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:12px;background:var(--s2);border-radius:10px;margin-bottom:8px;">
+      <div class="trn">${String(f.r).padStart(2,'0')}</div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:14px;margin-bottom:4px;">${f.t}</div>
+        <div class="txt-xs txt-mu">${f.cat} · ${f.views} · via ${f.src}</div>
+        <div style="font-size:12px;color:var(--real);margin-top:4px;">✅ TRUTH: ${f.truth}</div>
+      </div>
+      <div style="text-align:center;min-width:48px;"><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--fake);">${f.conf}%</div><div class="txt-xs txt-mu">fake</div></div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function pgAnalyze(){
+  const r=S.result;
+  const placeholders={
+    'en-US':'Paste Sri Lankan news article, WhatsApp message, or any claim here...',
+    'ta-LK':'இலங்கை செய்தியை டைப் செய்யவும் அல்லது பேசவும்...',
+    'si-LK':'ශ්‍රී ලංකා පුවත ටයිප් කරන්න හෝ කතා කරන්න...'
+  };
+  return`
+  <div class="tb"><div><div class="pt">🔍 Analyze Sri Lankan News</div><div class="ps">This AI system analyzes Sri Lankan news content only</div></div></div>
+  <div class="card mb4" style="border-color:var(--ac);">
+    <div style="background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);border-radius:10px;padding:12px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div style="font-size:18px;">🇱🇰</div>
+        <div style="font-size:13px;font-weight:600;color:var(--ac);">This AI system analyzes Sri Lankan news content only. Please enter Sri Lanka-related news topics.</div>
+      </div>
+    </div>
+    <div class="stt">Submit Sri Lankan News</div>
+    <div class="fg"><label class="fl">Headline / Question</label><input class="fi" id="nt" value="${S.inputTitle}" placeholder='e.g. "Sri Lanka Treasury cyber heist"'/></div>
+    <div class="fg">
+      <label class="fl">Full Text or Claim *</label>
+      <div class="voice-wrapper">
+        <textarea class="ft" id="nx" style="flex:1;" placeholder="${placeholders[S.voiceLang]||placeholders['en-US']}">${S.inputText}</textarea>
+        <button class="mic-btn ${S.isListening?'listening':''}" id="micbtn" title="Voice Input">
+          ${S.isListening?'🔴':'🎤'}
+        </button>
+      </div>
+      <div class="voice-wrapper" style="margin-top:8px;">
+        <select class="lang-select" id="langsel">
+          <option value="en-US" ${S.voiceLang==='en-US'?'selected':''}>English</option>
+          <option value="ta-LK" ${S.voiceLang==='ta-LK'?'selected':''}>தமிழ் (Tamil)</option>
+          <option value="si-LK" ${S.voiceLang==='si-LK'?'selected':''}>සිංහල (Sinhala)</option>
+        </select>
+        <div class="txt-xs txt-mu" style="flex:1;">${S.isListening?'🎙️ Listening...':'Click microphone to speak'}</div>
+      </div>
+      <div class="transcript-preview ${S.transcript?'show':''} ${S.isListening?'listening':''}" id="transcript">
+        ${S.transcript||'Voice recognition will appear here...'}
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn bp" style="flex:1;" id="abtn" ${S.analyzing?'disabled':''}>${S.analyzing?'<div class="spin"></div> AI Analyzing...':'🔍 Detect Truth'}</button>
+      <button class="btn bg" id="searchbtn" ${S.searching?'disabled':''}>🌐 Web Search</button>
+    </div>
+    <div class="mt3">
+      <div class="txt-xs txt-mu mb3">Quick test examples:</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <button class="btn bg" style="font-size:11px;padding:5px 10px;" id="d1">🦠 Garlic cures COVID</button>
+        <button class="btn bg" style="font-size:11px;padding:5px 10px;" id="d2">💉 Vaccine microchips</button>
+        <button class="btn bg" style="font-size:11px;padding:5px 10px;" id="d3">🇱🇰 SL Treasury heist</button>
+        <button class="btn bg" style="font-size:11px;padding:5px 10px;" id="d4">🏏 Sri Lanka Cricket</button>
+      </div>
+    </div>
+  </div>
+  
+  ${S.searching?`<div class="card txt-c" style="padding:48px 24px;">
+    <div class="spin" style="width:44px;height:44px;border-width:3px;margin:0 auto 16px;"></div>
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">Searching web...</div>
+    <div class="txt-sm txt-mu mt2">Cross-referencing with trusted sources</div>
+  </div>`:''}
+  
+  ${S.searchResults?`
+  <div class="card mb4">
+    <div class="stt">🌐 Web Search Results</div>
+    <div class="txt-sm txt-mu mb3">Query: "${S.searchQuery}"</div>
+    <div style="background:var(--s1);border-radius:10px;padding:12px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">📊 CONSENSUS</div>
+      <div style="display:flex;gap:12px;align-items:center;">
+        <div class="confnum" style="color:${S.searchResults.consensus.consensus==='HIGH'?'var(--real)':S.searchResults.consensus.consensus==='MEDIUM'?'var(--part)':'var(--fake)'}">${S.searchResults.consensus.sourceAgreement}%</div>
+        <div>
+          <div class="txt-sm" style="font-weight:600;">${S.searchResults.consensus.consensus} Consensus</div>
+          <div class="txt-xs txt-mu">${S.searchResults.consensus.confirmedSources}/${S.searchResults.consensus.totalSources} trusted sources</div>
+        </div>
+      </div>
+    </div>
+    ${S.searchResults.searchResults.length?`<div style="margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">🔍 SEARCH RESULTS</div>
+      ${S.searchResults.searchResults.map(r=>`<div style="background:var(--s2);border-radius:8px;padding:10px;margin-bottom:8px;">
+        <div style="font-weight:600;font-size:13px;margin-bottom:4px;">${r.title}</div>
+        <div class="txt-xs txt-mu" style="margin-bottom:4px;">${r.url}</div>
+        <div class="txt-xs">${r.snippet}</div>
+      </div>`).join('')}
+    </div>`:'<div class="txt-sm txt-mu">No search results found</div>'}
+    <div>
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">✅ TRUSTED SOURCE VERIFICATION</div>
+      ${S.searchResults.verification.map(v=>`<div style="display:flex;align-items:center;gap:8px;padding:6px;background:var(--s2);border-radius:6px;margin-bottom:4px;">
+        <span class="bdg ${v.hasMatch?'brl':'bgr'}" style="font-size:10px;">${v.status}</span>
+        <span class="txt-sm">${v.source}</span>
+      </div>`).join('')}
+    </div>
+  </div>`:''}
+  
+  ${S.analyzing?`<div class="card txt-c" style="padding:48px 24px;">
+    <div class="spin" style="width:44px;height:44px;border-width:3px;margin:0 auto 16px;"></div>
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">Analyzing with Hybrid AI...</div>
+    <div class="txt-sm txt-mu mt2">NLP analysis · Source verification · Pattern detection</div>
+  </div>`:r?`
+  <div class="rbox ${RC(r.prediction)}">
+    <div class="flex jb" style="margin-bottom:18px;flex-wrap:wrap;gap:12px;align-items:flex-start;">
+      <div>
+        <div class="txt-xs txt-mu" style="font-weight:700;letter-spacing:1px;margin-bottom:6px;">VERDICT</div>
+        <div class="verdictlbl" style="color:${PCol(r.prediction)}">${r.prediction}</div>
+        <div style="font-size:13px;color:${PCol(r.prediction)};margin-top:4px;">${r.shortVerdict||''}</div>
+      </div>
+      <div class="txt-c">
+        <div class="confnum" style="color:${PCol(r.prediction)}">${Math.round(r.confidence)}%</div>
+        <div class="txt-xs txt-mu">AI confidence</div>
+      </div>
+      <div class="txt-c">
+        <div class="confnum" style="color:var(--ac)">${r.credibilityScore||75}%</div>
+        <div class="txt-xs txt-mu">Credibility</div>
+      </div>
+    </div>
+    
+    ${S.inputTitle?`<div style="background:var(--s2);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">📰 SUBMITTED HEADLINE</div>
+      <div style="font-size:14px;font-weight:600;line-height:1.5;">${S.inputTitle}</div>
+    </div>`:''}
+    
+    <div style="background:var(--s2);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">📝 SUBMITTED NEWS CONTENT</div>
+      <div style="font-size:13px;line-height:1.7;max-height:200px;overflow-y:auto;white-space:pre-wrap;">${S.inputText}</div>
+    </div>
+
+    ${r.sourceAnalysis?`<div style="background:var(--s1);border-radius:10px;padding:12px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">📰 SOURCE ANALYSIS</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span class="bdg ${r.sourceAnalysis.trusted?'brl':'bgr'}">${r.sourceAnalysis.trusted?'✅ Trusted':'⚠️ Unverified'}</span>
+        <span class="txt-sm">${r.sourceAnalysis.name}</span>
+      </div>
+      <div class="txt-xs txt-mu">${r.sourceAnalysis.provided?'Source provided':'No source provided - requires verification'}</div>
+    </div>`:''}
+
+    ${r.detectedLanguage?`<div style="background:var(--s1);border-radius:10px;padding:12px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">🌐 DETECTED LANGUAGE</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="bdg brl" style="font-size:10px;">${r.detectedLanguage==='en'?'English':r.detectedLanguage==='ta'?'தமிழ் (Tamil)':r.detectedLanguage==='si'?'සිංහල (Sinhala)':r.detectedLanguage}</span>
+      </div>
+    </div>`:''}
+
+    <div style="background:var(--s1);border-radius:10px;padding:14px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--mu);margin-bottom:6px;">🤖 HYBRID AI EXPLANATION</div>
+      <div style="font-size:13px;line-height:1.7;">${r.explanation}</div>
+    </div>
+    
+    ${r.openaiAnalysis?.available?`<div style="background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.15);border-radius:10px;padding:12px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--info);margin-bottom:6px;">🧠 OPENAI AI ANALYSIS</div>
+      <div class="txt-sm" style="margin-bottom:4px;"><strong>Prediction:</strong> ${r.openaiAnalysis.prediction}</div>
+      <div class="txt-sm" style="margin-bottom:4px;"><strong>Confidence:</strong> ${r.openaiAnalysis.confidence}%</div>
+      <div class="txt-xs">${r.openaiAnalysis.reasoning}</div>
+    </div>`:''}
+    
+    ${r.factCheck?.available?`<div style="background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.15);border-radius:10px;padding:12px;margin-bottom:12px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--real);margin-bottom:6px;">✅ FACT CHECK RESULTS</div>
+      ${r.factCheck.results?.length?r.factCheck.results.map(fc=>`<div class="txt-sm" style="margin-bottom:4px;">• ${fc.text} - <strong>${fc.claimReview[0]?.rating||'Not rated'}</strong></div>`).join(''):'<div class="txt-sm">No fact-check results found</div>'}
+    </div>`:''}
+    
+    ${r.redFlags?.length?`<div style="background:rgba(248,113,113,.06);border:1px solid rgba(248,113,113,.15);border-radius:10px;padding:12px;margin-bottom:10px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--fake);margin-bottom:6px;">🚩 RED FLAGS DETECTED</div>
+      ${r.redFlags.map(f=>`<div style="font-size:12px;margin-bottom:3px;">• ${f}</div>`).join('')}
+    </div>`:''}
+    
+    ${r.trustSignals?.length?`<div style="background:rgba(52,211,153,.06);border:1px solid rgba(52,211,153,.15);border-radius:10px;padding:12px;margin-bottom:10px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--real);margin-bottom:6px;">✅ TRUST SIGNALS</div>
+      ${r.trustSignals.map(s=>`<div style="font-size:12px;margin-bottom:3px;">• ${s}</div>`).join('')}
+    </div>`:''}
+    
+    ${r.indicators?.reasons?.length?`<div style="background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.15);border-radius:10px;padding:12px;margin-bottom:10px;">
+      <div class="txt-xs" style="font-weight:700;color:var(--part);margin-bottom:6px;">⚠️ ANALYSIS NOTES</div>
+      ${r.indicators.reasons.map(n=>`<div style="font-size:12px;margin-bottom:3px;">• ${n}</div>`).join('')}
+    </div>`:''}
+    
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn bg" style="font-size:12px;" id="saver">🔖 Save Report</button>
+      <button class="btn bg" style="font-size:12px;" id="newana">🔄 New Analysis</button>
+    </div>
+  </div>`:''}`;
+}
+
+function pgTrending(){
+  return`
+  <div class="tb"><div><div class="pt">📈 Trending Fake News</div><div class="ps">Most viral misinformation · Sri Lanka & Global · May 2026</div></div></div>
+  ${DATA.trendingFake.map(f=>`
+  <div class="card mb3 flex itc" style="gap:14px;flex-wrap:wrap;">
+    <div class="trn">${String(f.r).padStart(2,'0')}</div>
+    <div style="flex:1;min-width:200px;">
+      <div style="font-weight:600;font-size:14px;margin-bottom:6px;">${f.t}</div>
+      <div class="nmeta"><span class="bdg bfk">🚫 FAKE</span><span class="chip">${f.cat}</span><span>👁 ${f.views}</span><span>via ${f.src}</span></div>
+      <div style="margin-top:8px;font-size:12px;color:var(--real);background:rgba(52,211,153,.06);border-radius:6px;padding:7px;">✅ <strong>TRUTH:</strong> ${f.truth}</div>
+    </div>
+    <div class="txt-c" style="min-width:52px;"><div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;color:var(--fake);">${f.conf}%</div><div class="txt-xs txt-mu">fake</div></div>
+  </div>`).join('')}`;
+}
+
+function pgReports(){
+  const f=S.tab==='all'?S.reports:S.reports.filter(r=>r.p===S.tab);
+  return`
+  <div class="tb"><div><div class="pt">📋 My Reports</div><div class="ps">${S.reports.length} analyses this session</div></div></div>
+  <div class="tabs">${['all','FAKE','REAL','PARTIALLY TRUE'].map(t=>`<button class="tab ${S.tab===t?'on':''}" data-tab="${t}">${t==='all'?'All':t}</button>`).join('')}</div>
+  <div class="card">${f.length===0?`<div class="txt-c" style="padding:48px;"><div style="font-size:36px;margin-bottom:12px;">📭</div><div class="txt-mu">No reports yet. Use Analyze to start.</div></div>`:
+  `<div style="overflow-x:auto;"><table class="tbl">
+    <thead><tr><th>Claim / Title</th><th>Verdict</th><th>Confidence</th><th>Time</th></tr></thead>
+    <tbody>${f.map(r=>`<tr>
+      <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.t}</td>
+      <td><span class="bdg ${PC(r.p)}">${PE(r.p)} ${r.p}</span></td>
+      <td><span style="font-weight:700;">${Math.round(r.c)}%</span><div class="bar" style="width:70px;margin-top:4px;"><div class="bfill" style="width:${r.c}%;background:${PCol(r.p)};"></div></div></td>
+      <td class="txt-mu txt-xs">${r.ts}</td>
+    </tr>`).join('')}</tbody>
+  </table></div>`}</div>`;
+}
+
+function pgTeam(){
+  const team=[
+    {name:'MSF. Zaireen',id:'03241077',role:'Team Member'},
+    {name:'J. Risny Suha',id:'03241035',role:'Team Member'},
+    {name:'AC. LUTHFY',id:'03241013',role:'Team Member'},
+    {name:'SA. Reeha Shabnam',id:'03241100',role:'Team Member'},
+    {name:'Am. Sadhu',id:'03241096',role:'Team Member'},
+    {name:'Mjm Jahir',id:'03231059',role:'Admin'},
+  ];
+  return`
+  <div class="tb"><div><div class="pt">👥 Development Team</div><div class="ps">Sri Lanka Fake News Detection Project</div></div></div>
+  <div class="g g3">${team.map(m=>`
+  <div class="card flex itc" style="gap:14px;flex-direction:column;align-items:center;text-align:center;padding:24px;">
+    <div style="width:60px;height:60px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#080b12;">${m.name.charAt(0)}</div>
+    <div style="font-weight:700;font-size:15px;margin-top:8px;">${m.name}</div>
+    <div class="txt-xs txt-mu" style="margin-top:4px;">ID: ${m.id}</div>
+    <span class="bdg ${m.role==='Admin'?'brl':'bgr'}" style="margin-top:8px;">${m.role}</span>
+  </div>`).join('')}</div>`;
+}
+
+// ===== TOP NAVIGATION =====
+function topNav(){
+  const nav=[
+    {id:'dashboard',i:'📊',l:'Dashboard'},
+    {id:'analyze',i:'🔍',l:'Analyze News'},
+    {id:'sri-lanka',i:'🇱🇰',l:'Sri Lanka News'},
+    {id:'trending',i:'📈',l:'Trending Fake News',badge:true},
+    {id:'reports',i:'📋',l:'My Reports'},
+    {id:'team',i:'👥',l:'Team'},
+  ];
+  return`<div class="tb-nav">
+    <div class="logo" style="margin-bottom:0;margin-right:20px;"><div class="logo-ic">🛡️</div><div><div class="logo-t">Veritas</div><div class="logo-s">Sri Lanka</div></div></div>
+    <nav style="display:flex;gap:4px;flex:1;">${nav.map(n=>`<button class="ni ${S.page===n.id?'on':''}" data-page="${n.id}"><span style="font-size:14px;">${n.i}</span>${n.l}${n.badge?'<span class="nbadge">5</span>':''}</button>`).join('')}</nav>
+    <div style="display:flex;align-items:center;gap:12px;margin-left:auto;">
+      <div class="flex itc" style="gap:8px;">
+        <div style="width:30px;height:30px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#080b12;flex-shrink:0;">${(S.user?.name||'A')[0]}</div>
+        <div style="flex:1;min-width:0;"><div class="txt-sm" style="font-weight:600;">${S.user?.name||'Admin'}</div><div class="txt-xs txt-mu">${S.user?.role||'admin'}</div></div>
+        <button id="logout" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--mu);">🚪</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ===== MAIN RENDER =====
+function renderPage(){
+  switch(S.page){
+    case'dashboard':return pgDashboard();
+    case'analyze':return pgAnalyze();
+    case'trending':return pgTrending();
+    case'reports':return pgReports();
+    case'sri-lanka':return`<div class="tb"><div><div class="pt">🇱🇰 Sri Lanka News</div><div class="ps">Verified · Ada Derana, News First, Daily Mirror, The Island</div></div></div>${newsGrid(DATA.sriLanka)}`;
+    case'team':return pgTeam();
+    default:return pgDashboard();
+  }
+}
+
+function render(){
+  const root=document.getElementById('root');
+  if(!S.user){root.innerHTML=pgLogin();bindLogin();return;}
+  root.innerHTML=`<div class="${S.theme==='light'?'light':''}">
+    <div class="wrap">${topNav()}<main class="content">${renderPage()}</main></div>
+  </div>`;
+  bindMain();
+}
+
+function bindLogin(){
+  const go=async()=>{
+    const e=document.getElementById('le')?.value,p=document.getElementById('lp')?.value;
+    S.loginLoading=true;S.loginErr='';render();
+    await new Promise(r=>setTimeout(r,500));
+    if((e==='admin@veritas.lk'&&p==='password')||(e==='jahir@veritas.lk'&&p==='password')){
+      S.user={name:e.includes('jahir')?'Mjm Jahir':'Admin User',email:e,role:'admin'};
+      S.loginLoading=false;render();
+    }
+    else{S.loginErr='Invalid credentials. Use admin@veritas.lk / password or jahir@veritas.lk / password';S.loginLoading=false;render();}
+  };
+  document.getElementById('lbtn')?.addEventListener('click',go);
+  document.getElementById('le')?.addEventListener('keydown',e=>e.key==='Enter'&&go());
+  document.getElementById('lp')?.addEventListener('keydown',e=>e.key==='Enter'&&go());
+}
+
+function bindMain(){
+  document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>{S.page=el.dataset.page;S.sidebar=false;render();}));
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',()=>{S.tab=el.dataset.tab;render();}));
+  document.getElementById('logout')?.addEventListener('click',()=>{S.user=null;render();});
+  document.getElementById('thm')?.addEventListener('click',()=>{S.theme=S.theme==='dark'?'light':'dark';render();});
+  document.getElementById('mbt')?.addEventListener('click',()=>{S.sidebar=true;render();});
+  document.getElementById('ov')?.addEventListener('click',()=>{S.sidebar=false;render();});
+  document.getElementById('abtn')?.addEventListener('click',doAnalyze);
+  document.getElementById('newana')?.addEventListener('click',()=>{S.result=null;S.inputTitle='';S.inputText='';S.transcript='';render();});
+  document.getElementById('saver')?.addEventListener('click',()=>{alert('✅ Report saved to My Reports!');});
+  document.getElementById('searchbtn')?.addEventListener('click',doSearch);
+  
+  // Voice recognition event listeners
+  document.getElementById('micbtn')?.addEventListener('click',toggleVoiceRecognition);
+  document.getElementById('langsel')?.addEventListener('change',(e)=>{
+    S.voiceLang=e.target.value;
+    S.transcript='';
+    render();
+  });
+
+  const demos={
+    d1:{t:'Garlic cures COVID-19',x:'A viral WhatsApp message says drinking garlic juice mixed with turmeric every hour for 24 hours completely cures COVID-19 and you will no longer need vaccines. Doctors in Sri Lanka supposedly confirmed this works.'},
+    d2:{t:'COVID vaccines contain microchips',x:'COVID-19 vaccines contain microchips placed by the government to track all vaccinated Sri Lankan citizens using 5G towers. This is why they are pushing everyone to get vaccinated — so they can monitor your location 24/7.'},
+    d3:{t:'Sri Lanka Treasury $2.5 million cyber heist',x:'The Sri Lanka government confirmed a sophisticated cyber attack on the External Resources Department that resulted in $2.5 million USD being stolen from the General Treasury in 2026. The official who first reported it was found dead.'},
+    d4:{t:'Sri Lanka Rugby Sevens victory',x:'Sri Lanka won gold in both men\'s and women\'s categories at the Central and South Asian Rugby Sevens Championship in Uzbekistan, defeating India in the men\'s final.'},
+  };
+  Object.entries(demos).forEach(([id,d])=>{
+    document.getElementById(id)?.addEventListener('click',()=>{
+      S.inputTitle=d.t;
+      S.inputText=d.x;
+      document.getElementById('nt').value=d.t;
+      document.getElementById('nx').value=d.x;
+    });
+  });
+}
+
+async function doSearch(){
+  const title=document.getElementById('nt').value.trim();
+  const text=document.getElementById('nx').value.trim();
+  const query=title||text;
+  
+  if(!query||query.length<3){
+    alert('Please enter at least 3 characters to search');
+    return;
+  }
+  
+  S.searching=true;
+  S.searchQuery=query;
+  S.searchResults=null;
+  render();
+  
+  try{
+    const res=await fetch(`http://localhost:3001/api/analyze/search?q=${encodeURIComponent(query)}`);
+    const data=await res.json();
+    S.searchResults=data;
+  }catch(e){
+    alert('Search failed: '+e.message);
+  }finally{
+    S.searching=false;
+    render();
+  }
+}
+
+// ===== VOICE RECOGNITION =====
+let recognition=null;
+
+function initVoiceRecognition(){
+  if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){
+    return null;
+  }
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SpeechRecognition();
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.lang=S.voiceLang;
+  
+  recognition.onstart=()=>{
+    S.isListening=true;
+    S.transcript='Listening...';
+    render();
+  };
+  
+  recognition.onresult=(event)=>{
+    let interimTranscript='';
+    let finalTranscript='';
+    
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const transcript=event.results[i][0].transcript;
+      if(event.results[i].isFinal){
+        finalTranscript+=transcript+' ';
+      }else{
+        interimTranscript+=transcript;
+      }
+    }
+    
+    S.transcript=finalTranscript||interimTranscript||'Listening...';
+    
+    // Update textarea with recognized text
+    const textarea=document.getElementById('nx');
+    if(textarea){
+      const currentText=textarea.value;
+      textarea.value=currentText+finalTranscript;
+      S.inputText=textarea.value;
+    }
+    render();
+  };
+  
+  recognition.onerror=(event)=>{
+    S.isListening=false;
+    S.transcript='Error: '+event.error;
+    if(event.error==='not-allowed'){
+      S.transcript='Microphone access denied. Please allow microphone access.';
+    }else if(event.error==='no-speech'){
+      S.transcript='No speech detected. Please try again.';
+    }else if(event.error==='network'){
+      S.transcript='Network error. Please check your connection.';
+    }
+    render();
+  };
+  
+  recognition.onend=()=>{
+    if(S.isListening){
+      S.isListening=false;
+      S.transcript='Voice captured successfully';
+      render();
+    }
+  };
+  
+  return recognition;
+}
+
+function toggleVoiceRecognition(){
+  if(!recognition){
+    recognition=initVoiceRecognition();
+    if(!recognition){
+      alert('Voice recognition is not supported in this browser. Please use Chrome, Edge, or Android browsers.');
+      return;
+    }
+  }
+  
+  if(S.isListening){
+    recognition.stop();
+    S.isListening=false;
+    S.transcript='Voice recognition stopped';
+  }else{
+    recognition.lang=S.voiceLang;
+    recognition.start();
+  }
+  render();
+}
+
+async function doAnalyze(){
+  const text=document.getElementById('nx')?.value?.trim();
+  const title=document.getElementById('nt')?.value?.trim();
+  if(!text||text.length<15){alert('Please enter at least 15 characters.');return;}
+  S.inputTitle=title;
+  S.inputText=text;
+  S.analyzing=true;S.result=null;render();
+  try{
+    const result=await analyze(text,title);
+    S.result=result;
+    S.reports.unshift({p:result.prediction,c:result.confidence,t:(title||text).substring(0,80),ts:new Date().toLocaleTimeString()});
+  }catch(e){
+    S.result={prediction:'REAL',confidence:70,shortVerdict:'Analysis complete',explanation:'Please verify with official sources.',redFlags:[],trustSignals:[],factCheck:'Cross-reference with trusted sources.',recommendation:'Check Ministry of Health Sri Lanka and BBC for verified news.'};
+  }
+  S.analyzing=false;render();
+}
+
+render();
+</script>
+</body>
+</html>

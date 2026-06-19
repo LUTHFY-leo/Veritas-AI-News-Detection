@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Large data files (too big for GitHub)
+Derana_News.csv/
+news.csv/
+news body.csv/
+*.zip
+*.pkl
+*.xlsx
+
+# Environment variables
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# ML model artifacts (large binary files)
+models/best_model.pkl
+models/random_forest_model.pkl
+
+# OS
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
